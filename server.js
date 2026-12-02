@@ -10,6 +10,7 @@ import classroomRoutes from "./routes/classroomRoutes.js";
 import academicWorkspaceRoutes from "./routes/academicWorkspaceRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import connectDb from "./config/connect.js";
+import { sessionSecret } from "./helpers/auth.js";
 import User from "./models/User.js";
 import Session from "./models/Session.js";
 import TermConfiguration from "./models/TermConfiguration.js";
@@ -89,6 +90,12 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  try {
+    sessionSecret();
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
   try {
     await connectDb();
     await Promise.all(

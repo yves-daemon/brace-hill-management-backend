@@ -1,6 +1,8 @@
 # Brace Hill Academy authentication
 
-The Express API uses MongoDB for staff accounts and sessions. For local development, set `VITE_AUTH_API_URL=http://127.0.0.1:5000` in the frontend `.env`. In the backend `.env`, set `FRONTEND_ORIGINS=http://127.0.0.1:5173,http://127.0.0.1:5174`. Start Express with `npm start` and Vite with `npm run dev`. Open the `127.0.0.1` URL Vite prints so that the frontend and API use the same hostname for session cookies.
+The Express API uses MongoDB for staff accounts and sessions. For local development, set `VITE_AUTH_API_URL=http://127.0.0.1:5000` in the frontend `.env`. In the backend `.env`, set `FRONTEND_ORIGINS=http://127.0.0.1:5173,http://127.0.0.1:5174` and configure `JWT_SECRET`. Start Express with `npm start` and Vite with `npm run dev`.
+
+Generate a separate JWT signing secret for each environment with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Set it as `JWT_SECRET` on the backend only. Login and password change return a 12-hour token. The frontend stores it in local storage and sends it as `Authorization: Bearer <token>`. Logout revokes the session in MongoDB.
 
 ## First administrator
 
@@ -30,7 +32,7 @@ Run `npm run seed:assessments` against a development database to add two sample 
 
 Set the start and end dates in **Term configuration**. The backend determines the active term from Ghana calendar dates (UTC) using an indexed query. Both dates are inclusive. If terms overlap, the latest start date wins, with the highest term ID breaking ties. During a gap, the dashboard shows no active term and teacher mark entry is unavailable.
 
-Set `VITE_AUTH_API_URL` to the Express API origin before building the frontend. The frontend adds paths such as `/api/auth/login` and `/api/dashboard`. Add the deployed frontend origin to the backend's comma-separated `FRONTEND_ORIGINS`. Use same-site HTTPS hostnames for the frontend and API so browsers can send the session cookie, and set `NODE_ENV=production` for secure cookies. Express uses the deployment's `PORT` variable and defaults to `5000` locally.
+Set `VITE_AUTH_API_URL` to the HTTPS Express API origin before building the frontend. The frontend adds paths such as `/api/auth/login` and `/api/dashboard`. Add the deployed frontend origin to the backend's comma-separated `FRONTEND_ORIGINS`, and configure `JWT_SECRET` in the backend service environment. Express uses the deployment's `PORT` variable and defaults to `5000` locally.
 
 The API exposes `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, and `PATCH /api/auth/me`. Listing or creating staff via `/api/auth/users` requires a current administrator session. Future protected API routes can reuse `requireAuth` and `requireRole` from `middlewares/verify.js`.
 

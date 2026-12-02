@@ -3,8 +3,6 @@ import User, { roles } from "../models/User.js";
 import Session from "../models/Session.js";
 import {
   checkPassword,
-  cookieName,
-  cookieOptions,
   hashPassword,
   hashToken,
   newToken,
@@ -12,6 +10,7 @@ import {
   publicUser,
   requestToken,
   sessionDuration,
+  signSession,
   validEmail,
   validPassword,
 } from "../helpers/auth.js";
@@ -29,18 +28,15 @@ async function startSession(req, res, user) {
   const previousToken = requestToken(req);
   if (previousToken)
     await Session.deleteOne({ tokenHash: hashToken(previousToken) });
-  const token = newToken();
+  const expiresAt = new Date(Date.now() + sessionDuration);
+  const token = signSession(user._id, expiresAt);
   await Session.create({
     tokenHash: hashToken(token),
     userId: user._id,
     passwordVersion: user.passwordVersion ?? 0,
-    expiresAt: new Date(Date.now() + sessionDuration),
+    expiresAt,
   });
-  res.cookie(cookieName, token, {
-    ...cookieOptions(),
-    maxAge: sessionDuration,
-  });
-  return res.json({ user: publicUser(user) });
+  return res.json({ user: publicUser(user), token });
 }
 
 export async function login(req, res) {
@@ -102,7 +98,7 @@ export async function login(req, res) {
 export async function logout(req, res) {
   const token = requestToken(req);
   if (token) await Session.deleteOne({ tokenHash: hashToken(token) });
-  res.clearCookie(cookieName, cookieOptions()).status(204).end();
+  res.status(204).end();
 }
 
 export function fetchProfile(req, res) {

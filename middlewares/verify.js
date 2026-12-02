@@ -1,13 +1,14 @@
 import Session from '../models/Session.js';
 import User from '../models/User.js';
-import { hashToken, requestToken } from '../helpers/auth.js';
+import { hashToken, requestToken, sessionSubject } from '../helpers/auth.js';
 
 async function authenticate(req, res, next, allowPending = false) {
     const token = requestToken(req);
-    if (!token) return res.status(401).json({ message: 'Sign in to continue.' });
+    const subject = token && sessionSubject(token);
+    if (!subject) return res.status(401).json({ message: 'Sign in to continue.' });
 
     const session = await Session.findOne({ tokenHash: hashToken(token), expiresAt: { $gt: new Date() } });
-    const user = session && await User.findById(session.userId);
+    const user = session && String(session.userId) === subject && await User.findById(session.userId);
     if (!user || user.isBlocked || (session.passwordVersion ?? 0) !== (user.passwordVersion ?? 0)) {
         return res.status(401).json({ message: 'Sign in to continue.' });
     }
