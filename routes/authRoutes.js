@@ -11,6 +11,7 @@ import {
   updateProfile,
   fetchUsers,
   createUser,
+  bootstrapAdmin,
 } from "../controllers/authController.js";
 
 const authRoutes = express.Router();
@@ -27,6 +28,7 @@ authRoutes.use((req, res, next) => {
 });
 
 authRoutes.post("/login", login);
+authRoutes.post("/bootstrap-admin", bootstrapAdmin);
 authRoutes.post("/logout", logout);
 authRoutes.get("/me", allowPendingAuth, fetchProfile);
 authRoutes.post("/change-password", allowPendingAuth, changePassword);

@@ -4,6 +4,8 @@ The Express API uses MongoDB for staff accounts and sessions. For local developm
 
 ## First administrator
 
+To create the first administrator through the API, set a temporary `ADMIN_BOOTSTRAP_TOKEN` on the backend. Generate a random token with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Send `POST /api/auth/bootstrap-admin` with `Authorization: Bearer <token>`, `Content-Type: application/json`, and a body containing `name`, `email`, and `password`. A successful request returns HTTP 201. Remove the token from the server environment after setup. Additional administrators can be created through the authenticated `POST /api/auth/users` endpoint.
+
 Keep the existing `MONGO_URL` in the backend environment. Run `npm run create-admin` from this directory in an interactive terminal. Enter the administrator's name and email, then enter and confirm a password at the hidden prompts. Use at least 10 characters with a letter and number, within bcrypt's 72-byte limit. The command never overwrites an existing account.
 
 Sign in through the staff portal and open **Staff accounts** to create teacher or administrator logins. New teacher accounts use `TEACHER_DEFAULT_PASSWORD` from the backend `.env` file as a temporary password. Teachers must replace it before opening the portal. The configured password must contain at least 10 characters, including a letter and number, and be at most 72 bytes. Restart Express after changing it. Changing the setting applies to subsequently created teacher accounts. Administrator accounts require an individually entered password.

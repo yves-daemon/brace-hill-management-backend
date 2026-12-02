@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import User, { roles } from "../models/User.js";
 import Session from "../models/Session.js";
 import {
@@ -192,8 +193,31 @@ export async function fetchUsers(_req, res) {
   res.json({ users: users.map(publicUser) });
 }
 
-export async function createUser(req, res) {
-  const { name, role } = req.body || {};
+export async function bootstrapAdmin(req, res) {
+  const token = process.env.ADMIN_BOOTSTRAP_TOKEN;
+  if (!token || token.length < 32)
+    return res.status(404).json({ message: "API route not found." });
+
+  const authorization = req.get("authorization") || "";
+  const matches = timingSafeEqual(
+    Buffer.from(hashToken(authorization), "hex"),
+    Buffer.from(hashToken(`Bearer ${token}`), "hex"),
+  );
+  if (!matches)
+    return res.status(401).json({ message: "Invalid setup token." });
+  if (await User.exists({ role: "admin" }))
+    return res.status(409).json({ message: "An administrator already exists." });
+
+  return provisionUser(req, res, true);
+}
+
+export function createUser(req, res) {
+  return provisionUser(req, res);
+}
+
+async function provisionUser(req, res, bootstrap = false) {
+  const { name } = req.body || {};
+  const role = bootstrap ? "admin" : req.body?.role;
   const email = normalizeEmail(req.body?.email);
   if (
     typeof name !== "string" ||
@@ -224,6 +248,8 @@ export async function createUser(req, res) {
   }
   try {
     const user = await User.create({
+      // A shared ID lets MongoDB reject concurrent first-admin requests.
+      ...(bootstrap && { _id: hashToken("brace-hill:first-admin").slice(0, 24) }),
       name: name.trim(),
       email,
       role,
@@ -235,7 +261,11 @@ export async function createUser(req, res) {
     if (error.code === 11000)
       return res
         .status(409)
-        .json({ message: "An account already uses this email." });
+        .json({
+          message: bootstrap
+            ? "An administrator already exists or this email is in use."
+            : "An account already uses this email.",
+        });
     throw error;
   }
 }
