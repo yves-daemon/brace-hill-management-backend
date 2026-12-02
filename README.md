@@ -1,0 +1,34 @@
+# Brace Hill Academy authentication
+
+The Express API uses MongoDB for staff accounts and sessions. For local development, set `VITE_AUTH_API_URL=http://127.0.0.1:5000` in the frontend `.env`. In the backend `.env`, set `FRONTEND_ORIGINS=http://127.0.0.1:5173,http://127.0.0.1:5174`. Start Express with `npm start` and Vite with `npm run dev`. Open the `127.0.0.1` URL Vite prints so that the frontend and API use the same hostname for session cookies.
+
+## First administrator
+
+Keep the existing `MONGO_URL` in the backend environment. Run `npm run create-admin` from this directory in an interactive terminal. Enter the administrator's name and email, then enter and confirm a password at the hidden prompts. Use at least 10 characters with a letter and number, within bcrypt's 72-byte limit. The command never overwrites an existing account.
+
+Sign in through the staff portal and open **Staff accounts** to create teacher or administrator logins. New teacher accounts use `TEACHER_DEFAULT_PASSWORD` from the backend `.env` file as a temporary password. Teachers must replace it before opening the portal. The configured password must contain at least 10 characters, including a letter and number, and be at most 72 bytes. Restart Express after changing it. Changing the setting applies to subsequently created teacher accounts. Administrator accounts require an individually entered password.
+
+For a teacher's classroom access, use their account email on the teacher's directory record and assign that record to a classroom. The shared academic workspace stores the directory, class and subject assignments, terms, grade rules, assessment marks, and report details in MongoDB. On initial setup it uses any academic records in the first administrator's browser. Open the administrator workspace first from the browser that holds the records you want to carry forward. Previously entered marks that exist only in another browser are not imported automatically.
+
+Existing browser demo accounts are separate from the API. Set `VITE_AUTH_MODE=demo` to run the existing offline demo intentionally. API mode provisions accounts through administrators and does not use the demo registration, password reset, or simulated email pages.
+
+## Deployment
+
+Academic setup uses the separate `/api/term-configurations`, `/api/grade-configurations`, `/api/subjects`, and `/api/classrooms` collections. After upgrading an older installation, review those pages and configure the active term and classroom teachers before entering marks. Legacy setup records are not copied automatically. Student records, marks and report details continue to use `/api/academics`.
+
+### Access from school computers
+
+With Express and MongoDB running on the host PC, open the portal's school-network address in a browser. Use that same origin in the frontend build configuration.
+
+### Assessment test records
+
+Run `npm run seed:assessments` against a development database to add two sample students and their marks under **Primary 4 (Assessment Test)**. The seed reuses the active term when available and preserves existing records on repeat runs. An administrator can see the samples under **Assessments & exams** and **Student report cards**.
+
+### Active term
+
+Set the start and end dates in **Term configuration**. The backend determines the active term from Ghana calendar dates (UTC) using an indexed query. Both dates are inclusive. If terms overlap, the latest start date wins, with the highest term ID breaking ties. During a gap, the dashboard shows no active term and teacher mark entry is unavailable.
+
+Set `VITE_AUTH_API_URL` to the backend origin before running `npm run build`. For example, use `http://192.168.1.20:5000` if that is the portal address the lab computers use. The frontend adds paths such as `/api/auth/login` and `/api/dashboard`. Express serves the built portal and `/api` on the same port. Set `FRONTEND_DIST` if the built files are deployed to a different directory. If the frontend uses a separate same-site origin, add it to the backend's comma-separated `FRONTEND_ORIGINS`. Set `NODE_ENV=production` when serving over HTTPS for secure session cookies. `PORT` defaults to `5000`.
+
+The API exposes `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, and `PATCH /api/auth/me`. Listing or creating staff via `/api/auth/users` requires a current administrator session. Future protected API routes can reuse `requireAuth` and `requireRole` from `middlewares/verify.js`.
+
