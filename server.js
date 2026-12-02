@@ -1,9 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import authRoutes from "./routes/authRoutes.js";
 import termConfigurationRoutes from "./routes/termConfigurationRoutes.js";
 import gradeConfigurationRoutes from "./routes/gradeConfigurationRoutes.js";
@@ -65,19 +63,6 @@ app.use("/api", (_req, res) =>
   res.status(404).json({ message: "API route not found." }),
 );
 
-const frontend = process.env.FRONTEND_DIST
-  ? resolve(process.env.FRONTEND_DIST)
-  : fileURLToPath(
-      new URL("../school-management-frontend/dist/", import.meta.url),
-    );
-const index = join(frontend, "index.html");
-if (existsSync(index)) {
-  app.use(express.static(frontend, { index: false }));
-  app.get(/.*/, (req, res, next) => {
-    if (!req.accepts("html") || /\.[^/]+$/.test(req.path)) return next();
-    res.sendFile(index, { headers: { "Cache-Control": "no-cache" } });
-  });
-}
 app.use((error, _req, res, _next) => {
   if (error.code === 11000) {
     return res

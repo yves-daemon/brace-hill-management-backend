@@ -18,7 +18,7 @@ Academic setup uses the separate `/api/term-configurations`, `/api/grade-configu
 
 ### Access from school computers
 
-With Express and MongoDB running on the host PC, open the portal's school-network address in a browser. Use that same origin in the frontend build configuration.
+Open the deployed frontend address in a browser.
 
 ### Assessment test records
 
@@ -28,7 +28,7 @@ Run `npm run seed:assessments` against a development database to add two sample 
 
 Set the start and end dates in **Term configuration**. The backend determines the active term from Ghana calendar dates (UTC) using an indexed query. Both dates are inclusive. If terms overlap, the latest start date wins, with the highest term ID breaking ties. During a gap, the dashboard shows no active term and teacher mark entry is unavailable.
 
-Set `VITE_AUTH_API_URL` to the backend origin before running `npm run build`. For example, use `http://192.168.1.20:5000` if that is the portal address the lab computers use. The frontend adds paths such as `/api/auth/login` and `/api/dashboard`. Express serves the built portal and `/api` on the same port. Set `FRONTEND_DIST` if the built files are deployed to a different directory. If the frontend uses a separate same-site origin, add it to the backend's comma-separated `FRONTEND_ORIGINS`. Set `NODE_ENV=production` when serving over HTTPS for secure session cookies. `PORT` defaults to `5000`.
+Set `VITE_AUTH_API_URL` to the Express API origin before building the frontend. The frontend adds paths such as `/api/auth/login` and `/api/dashboard`. Add the deployed frontend origin to the backend's comma-separated `FRONTEND_ORIGINS`. Use same-site HTTPS hostnames for the frontend and API so browsers can send the session cookie, and set `NODE_ENV=production` for secure cookies. Express uses the deployment's `PORT` variable and defaults to `5000` locally.
 
 The API exposes `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, and `PATCH /api/auth/me`. Listing or creating staff via `/api/auth/users` requires a current administrator session. Future protected API routes can reuse `requireAuth` and `requireRole` from `middlewares/verify.js`.
 
