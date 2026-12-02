@@ -18,6 +18,8 @@ Existing browser demo accounts are separate from the API. Set `VITE_AUTH_MODE=de
 
 ## Deployment
 
+Set Render's **Health Check Path** to `/api/health`. The endpoint returns HTTP 200 when the API can reach MongoDB and HTTP 503 otherwise. It does not require a token.
+
 Academic setup uses the separate `/api/term-configurations`, `/api/grade-configurations`, `/api/subjects`, and `/api/classrooms` collections. After upgrading an older installation, review those pages and configure the active term and classroom teachers before entering marks. Legacy setup records are not copied automatically. Student records, marks and report details continue to use `/api/academics`.
 
 ### Access from school computers

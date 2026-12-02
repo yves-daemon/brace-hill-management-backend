@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import mongoose from "mongoose";
 import { pathToFileURL } from "node:url";
 import authRoutes from "./routes/authRoutes.js";
 import termConfigurationRoutes from "./routes/termConfigurationRoutes.js";
@@ -22,6 +23,21 @@ import { seedDefaultGradeConfigurations } from "./helpers/defaultGradeConfigurat
 
 const app = express();
 app.disable("x-powered-by");
+
+app.get("/api/health", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { db, readyState } = mongoose.connection;
+  if (readyState === 1 && db) {
+    try {
+      await db.command({ ping: 1 }, { timeoutMS: 1500 });
+      return res.json({ status: "ok" });
+    } catch {
+      // A connected driver may still be unable to reach MongoDB.
+    }
+  }
+  return res.status(503).json({ status: "unavailable" });
+});
+
 const allowedOrigins = new Set(
   (process.env.FRONTEND_ORIGINS || "")
     .split(",")
